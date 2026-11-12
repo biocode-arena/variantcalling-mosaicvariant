@@ -1,0 +1,704 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "MosaicVariant",
+  "category": "variantcalling",
+  "source": {
+    "files": [
+      "build.sh",
+      "caller.cpp",
+      "decompress.py",
+      "realign.cpp",
+      "run.sh"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-12"
+  },
+  "inputs": [
+    {
+      "id": "reads_bam",
+      "label": "Aligned reads",
+      "format": "BAM",
+      "read": true
+    },
+    {
+      "id": "reference",
+      "label": "Reference",
+      "format": "FASTA",
+      "read": true
+    }
+  ],
+  "stages": [
+    {
+      "id": "load",
+      "title": "Load sequence and platform",
+      "detail": "Decode BAM; load chr20 from FASTA and read the platform from the BAM header.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "reads_bam",
+        "reference"
+      ],
+      "evidence": [
+        {
+          "file": "decompress.py",
+          "lines": [
+            4,
+            4
+          ],
+          "snippet": "with gzip.open(sys.argv[1], 'rb') as source:"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            33,
+            33
+          ],
+          "snippet": "string ref=reference(argv[2]);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            19,
+            19
+          ],
+          "snippet": "yes=(line.substr(1,5)==\"chr20\" && (line.size()==6 || isspace(line[6])))"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            35,
+            35
+          ],
+          "snippet": "platform=line.substr(q+4,e==string::npos?string::npos:e-q-4);break;"
+        }
+      ]
+    },
+    {
+      "id": "filter",
+      "title": "Filter read and base evidence",
+      "detail": "MAPQ ≥5; base Q≥8 (ONT), ≥12 otherwise; omit 5 bp at long-read alignment ends.",
+      "methods": [
+        "read_and_base_quality/read_selection/alignment_quality_filters"
+      ],
+      "condition": null,
+      "drops": "MAPQ <5 or excluded flags",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            36,
+            36
+          ],
+          "snippet": "(flag&(0x4|0x100|0x400))||(!lr&&(flag&0x800))||mapq<5"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            38,
+            38
+          ],
+          "snippet": "if(lr&&(rp+j<pos+5||rp+j>=rend-5))continue;if(qual[q]<(ont?8:12))continue;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            39,
+            39
+          ],
+          "snippet": "qp>=2 && qp+2<ls && qual[qp-1]>=(ont?7:12) && qual[qp]>=(ont?7:12)"
+        }
+      ]
+    },
+    {
+      "id": "normalize",
+      "title": "Count bases; left-align gaps",
+      "detail": "Count bases and gaps ≤80 bp; rotate gap sequences left through repeat matches.",
+      "methods": [
+        "representation_and_merging/allele_normalisation/indel_left_alignment"
+      ],
+      "condition": null,
+      "drops": "gaps >80 bp",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            38,
+            38
+          ],
+          "snippet": "auto&v=pile[rp+j].n[b];if(v<65535)v++;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            39,
+            39
+          ],
+          "snippet": "len<=80 && qp>=2 && qp+2<ls"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            39,
+            39
+          ],
+          "snippet": "normalize(anchor,s,ref);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "while(p>0 && !s.empty() && ref[p]==s.back())"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "char c=s.back();s.pop_back();s.insert(s.begin(),c);--p;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            39,
+            39
+          ],
+          "snippet": "Ev &v=indels[{anchor,key}];if(v.n<65535)v.n++;"
+        }
+      ]
+    },
+    {
+      "id": "candidates",
+      "title": "Select candidate alleles",
+      "detail": "Top SNV or gap: ≥2 reads, depth ≥3, ≥12 % support; ONT: 14 % SNV, 18 % gap.",
+      "methods": [
+        "candidate_discovery/pileup_thresholds/allele_count_and_fraction_threshold"
+      ],
+      "condition": null,
+      "drops": "sites or gaps below cutoffs",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            43,
+            43
+          ],
+          "snippet": "if(total<3)continue;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            43,
+            43
+          ],
+          "snippet": "if(na<2||na<total*(ont?0.14:0.12))continue;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            44,
+            44
+          ],
+          "snippet": "if(ac<2||p<0||p>=(int)ref.size())continue;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            44,
+            44
+          ],
+          "snippet": "depth=max(depth,ac);if(depth<3||ac<depth*(ont?0.18:0.12))continue;"
+        }
+      ]
+    },
+    {
+      "id": "genotype",
+      "title": "Score initial diploid calls",
+      "detail": "Maximise diploid count likelihood; apply nonreference penalties 4 (SNVs), 2 (indels).",
+      "methods": [],
+      "condition": "If candidates pass",
+      "drops": "0/0 calls or invalid indel REF",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            30,
+            30
+          ],
+          "snippet": "prob=prob*(1-e)+(1-prob)*e/2; l+=cnt[k]*log(max(prob,1e-9));"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            30,
+            30
+          ],
+          "snippet": "if(i||j)l-=penalty; if(i!=j&&i&&j)l-=1.0;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            43,
+            43
+          ],
+          "snippet": "genotype(rr,na,nb,ont?0.035:(hifi?0.008:0.008),4.0).first"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            44,
+            44
+          ],
+          "snippet": "genotype(max(0,depth-ac),ac,0,ont?0.07:(hifi?0.015:0.012),2.0).first"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            44,
+            44
+          ],
+          "snippet": "if(gt==\"0/0\")continue;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            44,
+            44
+          ],
+          "snippet": "if(p+(int)rs.size()>(int)ref.size()||ref.compare(p,rs.size(),rs))continue;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            45,
+            45
+          ],
+          "snippet": "ofstream out(argv[3]);"
+        }
+      ]
+    },
+    {
+      "id": "haplotypes",
+      "title": "Build local haplotypes",
+      "detail": "Group indels by anchor; build reference and alternate windows with 12 bp flanks.",
+      "methods": [],
+      "condition": "If indels are called",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "run.sh",
+          "lines": [
+            15,
+            15
+          ],
+          "snippet": "python3 \"$here/decompress.py\" \"$1\" | \"$here/realign\" \"$1\" \"$2\" \"$tmp\" \"$3\" \"$4\""
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            20,
+            20
+          ],
+          "snippet": "if(x[3].size()==x[4].size()||x[4].find(',')!=string::npos||x[4]==\".\")"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            20,
+            20
+          ],
+          "snippet": "int L=max(0,p-12),R=min((int)genome.size()-1,p+(int)x[3].size()+12);"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            21,
+            21
+          ],
+          "snippet": "while(j<(int)cs.size()&&cs[j].p==cs[i].p)j++;"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            21,
+            21
+          ],
+          "snippet": "g.haps.push_back(genome.substr(L,R-L+1));"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            21,
+            21
+          ],
+          "snippet": "genome.substr(L,g.p-L)+cs[k].alt+genome.substr(g.p+cs[k].ref.size(),R-(g.p+cs[k].ref.size())+1)"
+        }
+      ]
+    },
+    {
+      "id": "align",
+      "title": "Align reads to haplotypes",
+      "detail": "Use banded global edit distance with unit costs; band = length difference +8.",
+      "methods": [
+        "local_haplotype_construction/local_realignment/realignment_to_candidate_haplotypes"
+      ],
+      "condition": "If indels",
+      "drops": "ineligible read slices",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "realign.cpp",
+          "lines": [
+            23,
+            23
+          ],
+          "snippet": "(flag&(4|256|1024))||(!lr&&(flag&2048))||mapq<5"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            25,
+            25
+          ],
+          "snippet": "if(g.L<pos||g.R>=pos+span)continue;"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            25,
+            25
+          ],
+          "snippet": "if(q1<4||q2<q1||q2>=ls-4||q2-q1>=499)continue;"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            19,
+            19
+          ],
+          "snippet": "if(n>=500||m>=500)return inf;int band=abs(n-m)+8;"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            19,
+            19
+          ],
+          "snippet": "b[j]=min(min(a[j]+1,b[j-1]+1),a[j-1]+(query[i-1]!=t[j-1]));"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            25,
+            25
+          ],
+          "snippet": "int d=ed(sequence.data()+q1,nq,g.haps[k]);"
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "title": "Count haplotype support",
+      "detail": "Count unique best hits; edit cap: max(6,20 % of slice length) ONT, max(4,10 %) otherwise.",
+      "methods": [],
+      "condition": "If indels",
+      "drops": "ambiguous or distant matches",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "realign.cpp",
+          "lines": [
+            25,
+            25
+          ],
+          "snippet": "int nq=q2-q1+1;"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            25,
+            25
+          ],
+          "snippet": "if(d<best){best=d;idx=k;tie=false;}else if(d==best)tie=true;"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            25,
+            25
+          ],
+          "snippet": "if(best>(ont?max(6,nq/5):max(4,nq/10))||tie)continue;g.count[idx]++;"
+        }
+      ]
+    },
+    {
+      "id": "regenotype",
+      "title": "Re-score indel genotypes",
+      "detail": "Score diploid pairs with platform error rates; keep original calls if <3 reads vote.",
+      "methods": [],
+      "condition": "If indels",
+      "drops": "0/0 indel groups",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "realign.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "if(total<3){for(int k=g.first;k<g.last;k++)outs.emplace_back(g.p+1,cs[k].line);continue;}"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "double homerror=ont?0.10:0.06;"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "double error=(i==0&&j==0)?(ont?0.045:0.015):homerror;"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "double ll=(i||j)?-2.0:0;if(i==j&&i>0&&total<=10)ll-=1.8;"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "double pr=f*(1-error)+(1-f)*error/max(1,K-1);ll+=g.count[k]*log(max(pr,1e-10));"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "if(ll>best){best=ll;ai=i;aj=j;}"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "if(ai==0&&aj==0)continue;"
+        }
+      ]
+    },
+    {
+      "id": "resolve",
+      "title": "Resolve competing alternates",
+      "detail": "Change 0/a to a/b if both get ≥3 votes and reference votes ≤1.25× the smaller count.",
+      "methods": [],
+      "condition": "If the best indel call is 0/a",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "realign.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "if(ai==0&&aj>0&&K>2)"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "if(k!=aj&&g.count[k]>=3&&(z==0||g.count[k]>g.count[z]))z=k;"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "if(z&&g.count[aj]>=3&&g.count[0]<=1.25*min(g.count[aj],g.count[z]))"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "ai=min(aj,z);aj=max(aj,z);"
+        }
+      ]
+    },
+    {
+      "id": "merge",
+      "title": "Merge selected indel alleles",
+      "detail": "Right-pad chosen alleles to one REF length; remap unphased GT as 0/1, 1/1 or 1/2.",
+      "methods": [
+        "representation_and_merging/site_resolution/multiallelic_record_merging"
+      ],
+      "condition": "If rescored",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "realign.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "if(chosen2)nref=max(nref,(int)cs[g.first+chosen2-1].ref.size());"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "return c.alt+genome.substr(g.p+c.ref.size(),nref-c.ref.size());"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "if(chosen2)alts+=\",\"+alt_for(chosen2);"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "string gt=chosen2?\"1/2\":(ai==0?\"0/1\":\"1/1\");"
+        }
+      ]
+    },
+    {
+      "id": "write",
+      "title": "Sort and write variant calls",
+      "detail": "Join retained calls; sort by position; emit VCF, or a chr20:1 0/0 record if empty.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "realign.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "outs.emplace_back(stoi(l.substr(p1+1,p2-p1-1)),l);"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            28,
+            28
+          ],
+          "snippet": "return a.first==b.first?a.second<b.second:a.first<b.first;"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            28,
+            28
+          ],
+          "snippet": "ofstream out(argv[4]);"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            28,
+            28
+          ],
+          "snippet": "for(auto &p:outs)out<<p.second<<'\\n';"
+        },
+        {
+          "file": "realign.cpp",
+          "lines": [
+            28,
+            28
+          ],
+          "snippet": "if(outs.empty())out<<\"chr20\\t1\\t.\\t\"<<genome[0]<<\"\\t.\\t.\\tPASS\\t.\\tGT\\t0/0\\n\";"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "load"
+    ],
+    [
+      "filter"
+    ],
+    [
+      "normalize"
+    ],
+    [
+      "candidates"
+    ],
+    [
+      "genotype"
+    ],
+    [
+      "haplotypes"
+    ],
+    [
+      "align"
+    ],
+    [
+      "support"
+    ],
+    [
+      "regenotype"
+    ],
+    [
+      "resolve"
+    ],
+    [
+      "merge"
+    ],
+    [
+      "write"
+    ]
+  ],
+  "loops": [],
+  "bypass": [
+    {
+      "from": "genotype",
+      "to": "write",
+      "label": "Non-indel calls"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "variants",
+      "label": "Variant calls",
+      "format": "VCF v4.2"
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="1640" viewBox="0 0 480 1640" font-family="Inter, -apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, &#x27;Liberation Sans&#x27;, sans-serif" role="img" aria-labelledby="figure-title figure-description">
+<title id="figure-title">How MosaicVariant works</title>
+<desc id="figure-description">MosaicVariant, variantcalling: 12 stages of the default run, with code evidence.</desc>
+<rect x="0.5" y="0.5" width="479" height="1639" fill="#ffffff" stroke="#d5dde1" rx="8"/>
+<text x="16" y="29.4" font-size="15" fill="#202c3a" font-weight="600">MosaicVariant</text>
+<text x="16" y="49.32" font-size="12" fill="#56657a">variantcalling · default run as benchmarked</text>
+<defs><marker id="arrow" markerWidth="7" markerHeight="6" refX="7" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L7,3 L0,6 Z" fill="#56657a"/></marker></defs>
+<path d="M174,204 V228" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M174,335 V359" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M174,466 V490" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M174,597 V621" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M174,728 V752" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M174,841 V865" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M174,972 V996" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M174,1103 V1127" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M174,1234 V1258" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M174,1347 V1371" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M174,1460 V1484" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M174,1552 V1576" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M125,112 V136" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)" data-first-input="reads_bam"/>
+<path d="M355,112 H324 V136" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)" data-first-input="reference"/>
+<path d="M332,674.5 H348 V1518 H332" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)" data-bypass="0"/>
+<text x="356" y="1100.21" font-size="11" fill="#56657a">Non-indel calls</text>
+<g data-stage="load">
+<rect x="16" y="136" width="316" height="68" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="157.04" font-size="14" fill="#202c3a" font-weight="600">Load sequence and platform</text>
+<text x="28" y="177.32" font-size="12" fill="#56657a">Decode BAM; load chr20 from FASTA and read</text>
+<text x="28" y="192.32" font-size="12" fill="#56657a">the platform from the BAM header.</text>
+</g>
+<g data-stage="filter">
+<rect x="16" y="228" width="316" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="247.96" font-size="11" fill="#56657a" font-weight="600">Read and base quality</text>
+<text x="28" y="270.04" font-size="14" fill="#202c3a" font-weight="600">Filter read and base evidence</text>
+<text x="28" y="290.32" font-size="12" fill="#56657a">MAPQ ≥5; base Q≥8 (ONT), ≥12 otherwise;</text>
+<text x="28" y="305.32" font-size="12" fill="#56657a">omit 5 bp at long-read alignment ends.</text>
+<text x="28" y="319.96" font-size="11" fill="#56657a">Drops: MAPQ &lt;5 or excluded flags</text>
+</g>
+<g data-stage="normalize">
+<rect x="16" y="359" width="316" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="378.96" font-size="11" fill="#56657a" font-weight="600">Representation and merging</text>
+<text x="28" y="401.04" font-size="14" fill="#202c3a" font-weight="600">Count bases; left-align gaps</text>
+<text x="28" y="421.32" font-size="12" fill="#56657a">Count bases and gaps ≤80 bp; rotate gap</text>
+<text x="28" y="436.32" font-size="12" fill="#56657a">sequences left through repeat matches.</text>
+<text x="28" y="450.96" font-size="11" fill="#56657a">Drops: gaps &gt;80 bp</text>
+</g>
+<g data-stage="candidates">
+<rect x="16" y="490" width="316" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="509.96" font-size="11" fill="#56657a" font-weight="600">Candidate discovery</text>
+<text x="28" y="532.04" font-size="14" fill="#202c3a" font-weight="600">Select candidate alleles</text>
+<text x="28" y="552.32" font-size="12" fill="#56657a">Top SNV or gap: ≥2 reads, depth ≥3, ≥12 %</text>
+<text x="28" y="567.32" font-size="12" fill="#56657a">support; ONT: 14 % SNV, 18 % gap.</text>
+<text x="28" y="581.96" font-size="11" fill="#56657a">Drops: sites or gaps below cutoffs</text>
+</g>
+<g data-stage="genotype">
+<rect x="16" y="621" width="316" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="640.96" font-size="11" fill="#56657a" font-weight="600">If candidates pass</text>
+<text x="28" y="663.04" font-size="14" fill="#202c3a" font-weight="600">Score initial diploid calls</text>
+<text x="28" y="683.32" font-size="12" fill="#56657a">Maximise diploid count likelihood; apply</text>
+<text x="28" y="698.32" font-size="12" fill="#56657a">nonreference penalties 4 (SNVs), 2 (indels).</text>
+<text x="28" y="712.96" font-size="11" fill="#56657a">Drops: 0/0 calls or invalid indel REF</text>
+</g>
+<g data-stage="haplotypes">
+<rect x="16" y="752" width="316" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="771.96" font-size="11" fill="#56657a" font-weight="600">If indels are called</text>
+<text x="28" y="794.04" font-size="14" fill="#202c3a" font-weight="600">Build local haplotypes</text>
+<text x="28" y="814.32" font-size="12" fill="#56657a">Group indels by anchor; build reference and</text>
+<text x="28" y="829.32" font-size="12" fill="#56657a">alternate windows with 12 bp flanks.</text>
+</g>
+<g data-stage="align">
+<rect x="16" y="865" width="316" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="884.96" font-size="11" fill="#56657a" font-weight="600">Local haplotype construction · If indels</text>
+<text x="28" y="907.04" font-size="14" fill="#202c3a" font-weight="600">Align reads to haplotypes</text>
+<text x="28" y="927.32" font-size="12" fill="#56657a">Use banded global edit distance with unit costs;</text>
+<text x="28" y="942.32" font-size="12" fill="#56657a">band = length difference +8.</text>
+<text x="28" y="956.96" font-size="11" fill="#56657a">Drops: ineligible read slices</text>
+</g>
+<g data-stage="support">
+<rect x="16" y="996" width="316" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="1015.96" font-size="11" fill="#56657a" font-weight="600">If indels</text>
+<text x="28" y="1038.04" font-size="14" fill="#202c3a" font-weight="600">Count haplotype support</text>
+<text x="28" y="1058.32" font-size="12" fill="#56657a">Count unique best hits; edit cap: max(6,20 % of</text>
+<text x="28" y="1073.32" font-size="12" fill="#56657a">slice length) ONT, max(4,10 %) otherwise.</text>
+<text x="28" y="1087.96" font-size="11" fill="#56657a">Drops: ambiguous or distant matches</text>
+</g>
+<g data-stage="regenotype">
+<rect x="16" y="1127" width="316" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="1146.96" font-size="11" fill="#56657a" font-weight="600">If indels</text>
+<text x="28" y="1169.04" font-size="14" fill="#202c3a" font-weight="600">Re-score indel genotypes</text>
+<text x="28" y="1189.32" font-size="12" fill="#56657a">Score diploid pairs with platform error rates;</text>
+<text x="28" y="1204.32" font-size="12" fill="#56657a">keep original calls if &lt;3 reads vote.</text>
+<text x="28" y="1218.96" font-size="11" fill="#56657a">Drops: 0/0 indel groups</text>
+</g>
+<g data-stage="resolve">
+<rect x="16" y="1258" width="316" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="1277.96" font-size="11" fill="#56657a" font-weight="600">If the best indel call is 0/a</text>
+<text x="28" y="1300.04" font-size="14" fill="#202c3a" font-weight="600">Resolve competing alternates</text>
+<text x="28" y="1320.32" font-size="12" fill="#56657a">Change 0/a to a/b if both get ≥3 votes and</text>
+<text x="28" y="1335.32" font-size="12" fill="#56657a">reference votes ≤1.25× the smaller count.</text>
+</g>
+<g data-stage="merge">
+<rect x="16" y="1371" width="316" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="1390.96" font-size="11" fill="#56657a" font-weight="600">Representation and merging · If rescored</text>
+<text x="28" y="1413.04" font-size="14" fill="#202c3a" font-weight="600">Merge selected indel alleles</text>
+<text x="28" y="1433.32" font-size="12" fill="#56657a">Right-pad chosen alleles to one REF length;</text>
+<text x="28" y="1448.32" font-size="12" fill="#56657a">remap unphased GT as 0/1, 1/1 or 1/2.</text>
+</g>
+<g data-stage="write">
+<rect x="16" y="1484" width="316" height="68" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="1505.04" font-size="14" fill="#202c3a" font-weight="600">Sort and write variant calls</text>
+<text x="28" y="1525.32" font-size="12" fill="#56657a">Join retained calls; sort by position; emit VCF,</text>
+<text x="28" y="1540.32" font-size="12" fill="#56657a">or a chr20:1 0/0 record if empty.</text>
+</g>
+<g data-input="reads_bam">
+<rect x="16" y="64" width="218" height="48" fill="#edf2f3" rx="6"/>
+<text x="125" y="84.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Aligned reads</text>
+<text x="125" y="101.96" font-size="11" fill="#56657a" text-anchor="middle">BAM</text>
+</g>
+<g data-input="reference">
+<rect x="246" y="64" width="218" height="48" fill="#edf2f3" rx="6"/>
+<text x="355" y="84.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Reference</text>
+<text x="355" y="101.96" font-size="11" fill="#56657a" text-anchor="middle">FASTA</text>
+</g>
+<g>
+<rect x="16" y="1576" width="316" height="48" fill="none" rx="6" stroke="#202c3a" stroke-width="1.5"/>
+<text x="174" y="1596.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Variant calls</text>
+<text x="174" y="1613.96" font-size="11" fill="#56657a" text-anchor="middle">VCF v4.2</text>
+</g>
+</svg>

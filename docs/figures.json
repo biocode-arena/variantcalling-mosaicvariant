@@ -1,0 +1,26 @@
+{
+  "flow_has_accent_key": false,
+  "flow_stage_count": 12,
+  "flow_stage_titles": [
+    "Load sequence and platform",
+    "Filter read and base evidence",
+    "Count bases; left-align gaps",
+    "Select candidate alleles",
+    "Score initial diploid calls",
+    "Build local haplotypes",
+    "Align reads to haplotypes",
+    "Count haplotype support",
+    "Re-score indel genotypes",
+    "Resolve competing alternates",
+    "Merge selected indel alleles",
+    "Sort and write variant calls"
+  ],
+  "tool": "MosaicVariant",
+  "category": "variantcalling",
+  "ontology_task": "variantcalling",
+  "feed_date": "2026-11-11",
+  "ontology_row_count": 26,
+  "tool_method_count": 5,
+  "ontology_outside_count": 0,
+  "ontology_alt": "MosaicVariant ranks 7 of 16 in variantcalling (Combined 82.4, SOTA baseline 81.4). It uses 5 ontology methods; 0 are outside the reference library."
+}
