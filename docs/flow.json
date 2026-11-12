@@ -409,7 +409,7 @@
     {
       "id": "support",
       "title": "Count haplotype support",
-      "detail": "Count unique best hits; edit cap: max(6,20 % of slice length) ONT, max(4,10 %) otherwise.",
+      "detail": "Count unique best hits; edit cap: max(6, 20 % of slice length) ONT, max(4, 10 %) otherwise.",
       "methods": [],
       "condition": "If indels",
       "drops": "ambiguous or distant matches",
@@ -511,7 +511,7 @@
     {
       "id": "resolve",
       "title": "Resolve competing alternates",
-      "detail": "Change 0/a to a/b if both get ≥3 votes and reference votes ≤1.25× the smaller count.",
+      "detail": "Change 0/a to a/b if a and b each get ≥3 votes and reference votes ≤1.25× the smaller count.",
       "methods": [],
       "condition": "If the best indel call is 0/a",
       "drops": null,

@@ -22,13 +22,12 @@ Rank 7 of 16 in the variantcalling Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How MosaicVariant works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot.*
 
-Python gzip decompression supplies BAM bytes to two C++ passes.
-The first counts quality-filtered bases, left-normalizes CIGAR gaps up to 80 bases and selects provisional variants with fixed-error diploid likelihoods and support thresholds.
-The second groups indels sharing an anchor and constructs flanked reference and alternate haplotypes.
-Reads with aligned endpoints spanning the context vote for the unique best haplotype under banded global edit distance; ties and highly divergent segments do not vote.
-Fixed-error likelihoods and an alternate-balance rule select genotypes, with the initial calls retained when fewer than three reads vote; a reference-genotype result removes the group's indel calls.
-Selected indel alleles are padded to a common reference.
-Output is sorted VCF with GT and missing QUAL; candidate discovery remains limited to observed CIGAR gaps.
+- Select provisional variants with fixed-error diploid likelihoods from filtered bases and CIGAR gaps up to 80 bases
+- Build flanked reference and alternate haplotypes for indels sharing an anchor
+- Count read votes for the best haplotype by banded global edit distance, excluding ties and highly divergent segments
+- Select genotypes by fixed-error likelihoods and alternate balance, keeping initial calls if fewer than three reads vote
+- Remove a group's indel calls when its selected genotype is reference
+- Write a sorted VCF with GT and missing QUAL
 
 ## Design compared with established tools
 
